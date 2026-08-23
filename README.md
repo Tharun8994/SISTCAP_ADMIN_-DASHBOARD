@@ -170,3 +170,13 @@ SISTCAP_ADMIN_-DASHBOARD/
 <sub>Engineered with precision for student transport safety. SISTCAP Engineering Suite &copy; 2026.</sub>
 
 </div>
+
+---
+
+<div align="center">
+  <img src="./.github/assets/footer_pulse.gif" width="100%" alt="Footer Horizon Pulse" />
+  <br/>
+  <p align="center">
+    <sub>Engineered with sub-second precision for campus transit intelligence. SISTCAP Telemetry © 2026 Mani.</sub>
+  </p>
+</div>
