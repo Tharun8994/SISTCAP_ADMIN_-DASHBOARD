@@ -1,7 +1,7 @@
 ﻿<div align="center">
 
 <!-- HERO BANNER -->
-<img src="./.github/assets/sistcap_admin_snowfall.gif" width="100%" alt="SISTCAP Admin Banner" />
+<img src="./.github/assets/winter_atmosphere_snowfall.gif" width="100%" alt="Winter Atmosphere Snowfall" />
 
 <br/>
 
