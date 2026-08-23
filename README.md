@@ -1,7 +1,7 @@
-<div align="center">
+ï»¿<div align="center">
 
 <!-- HERO BANNER -->
-
+<img src="./.github/assets/sistcap_admin_snowfall.gif" width="100%" alt="SISTCAP Admin Banner" />
 
 <br/>
 
@@ -20,10 +20,10 @@
 <br/>
 
 <p align="center">
-  <a href="#-overview"><b>Overview</b></a> •
-  <a href="#-live-telemetry-architecture"><b>Architecture</b></a> •
-  <a href="#-core-modules--features"><b>Core Modules</b></a> •
-  <a href="#-quick-start"><b>Quick Start</b></a> •
+  <a href="#-overview"><b>Overview</b></a> â€¢
+  <a href="#-live-telemetry-architecture"><b>Architecture</b></a> â€¢
+  <a href="#-core-modules--features"><b>Core Modules</b></a> â€¢
+  <a href="#-quick-start"><b>Quick Start</b></a> â€¢
   <a href="#-geofence-engine"><b>Geofences</b></a>
 </p>
 
@@ -145,23 +145,23 @@ Open **`http://localhost:5173`** in your browser to access the live fleet comman
 ```
 SISTCAP_ADMIN_-DASHBOARD/
 +-- .github/workflows/          # ?? GitHub Actions CI/CD PWA validation
-¦   +-- ci.yml
+Â¦   +-- ci.yml
 +-- public/                     # ?? Web App Manifest & icons
 +-- src/
-¦   +-- components/
-¦   ¦   +-- Header.jsx          # ?? Navigation header & active alerts
-¦   ¦   +-- Sidebar.jsx         # ??? Route selector & fleet status
-¦   +-- config/
-¦   ¦   +-- gps-config.js       # ?? GPS tracker parameters & default zoom
-¦   +-- pages/
-¦   ¦   +-- Dashboard.jsx       # ?? Fleet overview & signal health cards
-¦   ¦   +-- Geofences.jsx       # ?? Geofence polygon builder & zone manager
-¦   ¦   +-- LiveMap.jsx         # ??? Leaflet live map with 3D bus rendering
-¦   +-- services/
-¦   ¦   +-- gps-tracker.js      # ??? Firebase Realtime DB listener hook
-¦   +-- firebase.js             # ?? Firestore & Realtime DB initialization
-¦   +-- App.jsx                 # ?? Root component & router definitions
-¦   +-- index.css               # ?? Design system & responsive layout styles
+Â¦   +-- components/
+Â¦   Â¦   +-- Header.jsx          # ?? Navigation header & active alerts
+Â¦   Â¦   +-- Sidebar.jsx         # ??? Route selector & fleet status
+Â¦   +-- config/
+Â¦   Â¦   +-- gps-config.js       # ?? GPS tracker parameters & default zoom
+Â¦   +-- pages/
+Â¦   Â¦   +-- Dashboard.jsx       # ?? Fleet overview & signal health cards
+Â¦   Â¦   +-- Geofences.jsx       # ?? Geofence polygon builder & zone manager
+Â¦   Â¦   +-- LiveMap.jsx         # ??? Leaflet live map with 3D bus rendering
+Â¦   +-- services/
+Â¦   Â¦   +-- gps-tracker.js      # ??? Firebase Realtime DB listener hook
+Â¦   +-- firebase.js             # ?? Firestore & Realtime DB initialization
+Â¦   +-- App.jsx                 # ?? Root component & router definitions
+Â¦   +-- index.css               # ?? Design system & responsive layout styles
 +-- index.html                  # ?? HTML entry point
 +-- vite.config.js              # ? Vite & PWA bundler configuration
 ```
