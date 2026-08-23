@@ -163,20 +163,8 @@ SISTCAP_ADMIN_-DASHBOARD/
 
 ---
 
-<div align="center">
-
-
-
-<sub>Engineered with precision for student transport safety. SISTCAP Engineering Suite &copy; 2026.</sub>
-
-</div>
-
 ---
 
 <div align="center">
-  <img src="./.github/assets/footer_aurora_clean.gif" width="100%" alt="Aesthetic Horizon Aurora" />
-  <br/>
-  <p align="center">
-    <sub>Engineered with sub-second precision for campus transit intelligence. SISTCAP Telemetry © 2026 Mani.</sub>
-  </p>
+  <sub>Campus fleet telemetry & real-time IoT transit intelligence. MIT Licensed.</sub>
 </div>
