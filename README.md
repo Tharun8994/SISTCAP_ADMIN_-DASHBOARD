@@ -174,7 +174,7 @@ SISTCAP_ADMIN_-DASHBOARD/
 ---
 
 <div align="center">
-  <img src="./.github/assets/footer_pulse.gif" width="100%" alt="Footer Horizon Pulse" />
+  <img src="./.github/assets/footer_aurora_clean.gif" width="100%" alt="Aesthetic Horizon Aurora" />
   <br/>
   <p align="center">
     <sub>Engineered with sub-second precision for campus transit intelligence. SISTCAP Telemetry © 2026 Mani.</sub>
