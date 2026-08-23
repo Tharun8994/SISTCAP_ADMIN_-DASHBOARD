@@ -14,7 +14,7 @@
 <!-- BADGE SHIELDS ROW 2 -->
 [![Leaflet](https://img.shields.io/badge/Maps-Leaflet_GPS-199900?style=for-the-badge&logo=leaflet&logoColor=white)](https://leafletjs.com)
 [![OpenStreetMap](https://img.shields.io/badge/Geocoding-OpenStreetMap-7EBC6F?style=for-the-badge&logo=openstreetmap&logoColor=white)](https://openstreetmap.org)
-[![CI Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/maniscap/SISTCAP_ADMIN_-DASHBOARD/actions)
+[![CI Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/Tharun8994/SISTCAP_ADMIN_-DASHBOARD/actions)
 [![License](https://img.shields.io/badge/License-MIT-00E676?style=for-the-badge)](LICENSE)
 
 <br/>
@@ -119,7 +119,7 @@ flowchart TD
 ## 🚀 Quick Start & Installation
 ```bash
 # 1. Clone the repository
-git clone https://github.com/maniscap/SISTCAP_ADMIN_-DASHBOARD.git
+git clone https://github.com/Tharun8994/SISTCAP_ADMIN_-DASHBOARD.git
 cd SISTCAP_ADMIN_-DASHBOARD
 
 # 2. Install dependencies
