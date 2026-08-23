@@ -31,7 +31,7 @@
 
 </div>
 
-## ??? Overview
+## Overview
 
 **SISTCAP Admin Dashboard PWA** is a high-performance progressive web application designed for campus transport dispatchers, school administrators, and fleet managers. 
 
@@ -39,7 +39,7 @@ Integrating **ESP32 IoT hardware GPS trackers** with **Firebase Realtime Databas
 
 ---
 
-## ??? Live Telemetry Architecture
+## Live Telemetry Architecture
 
 ```mermaid
 flowchart TD
@@ -48,22 +48,22 @@ flowchart TD
     classDef pwa fill:#042f2e,stroke:#10b981,stroke-width:2px,color:#fff;
     classDef alert fill:#450a0a,stroke:#ef4444,stroke-width:2px,color:#fff;
 
-    subgraph Hardware["?? Fleet Hardware & Mobile Tracker"]
-        ESP32["?? ESP32 GPS Tracker Module"]:::iot
-        DriverApp["?? Driver Mobile Companion App"]:::iot
-        Stream["?? Lat / Lng / Speed / Heading Stream"]:::iot
+    subgraph Hardware["Fleet Hardware & Mobile Tracker"]
+        ESP32["ESP32 GPS Tracker Module"]:::iot
+        DriverApp["Driver Mobile Companion App"]:::iot
+        Stream["Lat / Lng / Speed / Heading Stream"]:::iot
     end
 
-    subgraph FirebaseCloud["?? Cloud Real-Time Backend"]
-        RTDB["? Firebase Realtime Database (WebSocket)"]:::cloud
-        Firestore["?? Firestore (Geofences & Historical Logs)"]:::cloud
+    subgraph FirebaseCloud["Cloud Real-Time Backend"]
+        RTDB["Firebase Realtime Database (WebSocket)"]:::cloud
+        Firestore["Firestore (Geofences & Historical Logs)"]:::cloud
     end
 
-    subgraph Dashboard["??? SISTCAP Command Center (React 18 PWA)"]
-        LiveMap["??? LiveMap with 3D SVG Glowing Bus Marker"]:::pwa
-        Geofence["?? Dynamic Geofence Polygon Engine"]:::pwa
-        SignalStatus["?? Signal Health & Stale Detector"]:::pwa
-        AlertDispatcher["?? SOS & Delay Alert Dispatcher"]:::alert
+    subgraph Dashboard["SISTCAP Command Center (React 18 PWA)"]
+        LiveMap["LiveMap with 3D SVG Glowing Bus Marker"]:::pwa
+        Geofence["Dynamic Geofence Polygon Engine"]:::pwa
+        SignalStatus["Signal Health & Stale Detector"]:::pwa
+        AlertDispatcher["SOS & Delay Alert Dispatcher"]:::alert
     end
 
     ESP32 --> Stream --> RTDB
@@ -76,12 +76,12 @@ flowchart TD
 
 ---
 
-## ?? Core Modules & Capabilities
+## Core Modules & Capabilities
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>??? Real-Time 3D Live Map</h3>
+      <h3>Real-Time 3D Live Map</h3>
       <ul>
         <li><b>3D Top-Down Bus Visuals:</b> Custom-engineered glowing SVG bus icon with dynamic rotation according to vehicle heading.</li>
         <li><b>Zoom-Adaptive Scaling:</b> Smoothly rescales bus geometry across map zoom levels without pixelation.</li>
@@ -89,7 +89,7 @@ flowchart TD
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>?? Dynamic Geofence Engine</h3>
+      <h3>Dynamic Geofence Engine</h3>
       <ul>
         <li><b>Interactive Radius Creation:</b> Click anywhere on the map to deploy circular or polygon geofences.</li>
         <li><b>Color Coded Zones:</b> Campus gates, student boarding stops, and service halts.</li>
@@ -99,7 +99,7 @@ flowchart TD
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>?? Offline-First PWA Architecture</h3>
+      <h3>Offline-First PWA Architecture</h3>
       <ul>
         <li><b>Service Worker Caching:</b> Operates reliably even in areas with spotty cellular coverage.</li>
         <li><b>Home Screen Installable:</b> Launches as a native standalone desktop & mobile application.</li>
@@ -107,7 +107,7 @@ flowchart TD
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>?? Safety & Delay Alert Center</h3>
+      <h3>Safety & Delay Alert Center</h3>
       <ul>
         <li><b>Emergency Broadcasts:</b> Push real-time route deviation or breakdown alerts.</li>
         <li><b>Historical Log Replay:</b> Review past vehicle trails and timestamp histories.</li>
@@ -119,7 +119,7 @@ flowchart TD
 
 ---
 
-## ?? Quick Start & Installation
+## Quick Start & Installation
 
 ```bash
 # 1. Clone the repository
@@ -140,29 +140,29 @@ Open **`http://localhost:5173`** in your browser to access the live fleet comman
 
 ---
 
-## ?? Repository Structure
+## Repository Structure
 
 ```
 SISTCAP_ADMIN_-DASHBOARD/
-+-- .github/workflows/          # ?? GitHub Actions CI/CD PWA validation
++-- .github/workflows/          # GitHub Actions CI/CD PWA validation
 ¦   +-- ci.yml
-+-- public/                     # ?? Web App Manifest & icons
++-- public/                     # Web App Manifest & icons
 +-- src/
 ¦   +-- components/
-¦   ¦   +-- Header.jsx          # ?? Navigation header & active alerts
-¦   ¦   +-- Sidebar.jsx         # ??? Route selector & fleet status
+¦   ¦   +-- Header.jsx          # Navigation header & active alerts
+¦   ¦   +-- Sidebar.jsx         # Route selector & fleet status
 ¦   +-- config/
-¦   ¦   +-- gps-config.js       # ?? GPS tracker parameters & default zoom
+¦   ¦   +-- gps-config.js       # GPS tracker parameters & default zoom
 ¦   +-- pages/
-¦   ¦   +-- Dashboard.jsx       # ?? Fleet overview & signal health cards
-¦   ¦   +-- Geofences.jsx       # ?? Geofence polygon builder & zone manager
-¦   ¦   +-- LiveMap.jsx         # ??? Leaflet live map with 3D bus rendering
+¦   ¦   +-- Dashboard.jsx       # Fleet overview & signal health cards
+¦   ¦   +-- Geofences.jsx       # Geofence polygon builder & zone manager
+¦   ¦   +-- LiveMap.jsx         # Leaflet live map with 3D bus rendering
 ¦   +-- services/
-¦   ¦   +-- gps-tracker.js      # ??? Firebase Realtime DB listener hook
-¦   +-- firebase.js             # ?? Firestore & Realtime DB initialization
-¦   +-- App.jsx                 # ?? Root component & router definitions
-¦   +-- index.css               # ?? Design system & responsive layout styles
-+-- index.html                  # ?? HTML entry point
+¦   ¦   +-- gps-tracker.js      # Firebase Realtime DB listener hook
+¦   +-- firebase.js             # Firestore & Realtime DB initialization
+¦   +-- App.jsx                 # Root component & router definitions
+¦   +-- index.css               # Design system & responsive layout styles
++-- index.html                  # HTML entry point
 +-- vite.config.js              # ? Vite & PWA bundler configuration
 ```
 
