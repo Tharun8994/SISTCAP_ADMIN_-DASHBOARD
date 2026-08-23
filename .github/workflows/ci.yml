@@ -1,4 +1,4 @@
-﻿name: SISTCAP PWA Build & Validation
+name: SISTCAP PWA Build & Validation
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   pwa-build:
-    name: 🚌 PWA Build & Asset Validation
+    name: ?? PWA Build & Asset Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -17,7 +17,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
           cache: 'npm'
 
       - name: Install Dependencies
