@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import LiveMap from './pages/LiveMap';
@@ -11,9 +12,7 @@ import './index.css';
 function PlaceholderPage({ title, icon, description }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-      <header className="header">
-        <div><h1 className="page-title">{title}</h1></div>
-      </header>
+      <Header title={title} subtitle={description} icon={icon} />
       <div className="page-container">
         <div className="empty-state" style={{ height: '50vh' }}>
           <div className="empty-icon">{icon}</div>
