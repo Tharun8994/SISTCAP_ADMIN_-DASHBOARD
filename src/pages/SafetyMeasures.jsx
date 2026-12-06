@@ -11,22 +11,14 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import Header from '../components/Header';
+import FileUploadField from '../components/FileUploadField';
 import {
   readPdfFile,
   compressImageFile,
   openPdfDocument,
   formatBytes,
+  formatTimestamp,
 } from '../utils/mediaHelpers';
-
-const inputStyle = {
-  width: '100%',
-  padding: '10px 14px',
-  borderRadius: 10,
-  border: '1px solid var(--border-color)',
-  fontSize: 14,
-  fontFamily: 'inherit',
-  background: '#fff',
-};
 
 const PRIORITY_BADGES = {
   Normal: 'badge-blue',
@@ -34,8 +26,11 @@ const PRIORITY_BADGES = {
   Urgent: 'badge-red',
 };
 
+const CATEGORIES = ['All', 'General', 'Boarding', 'Emergency', 'Rules'];
+
 export default function SafetyMeasures() {
   const [items, setItems] = useState([]);
+  const [activeFilter, setActiveFilter] = useState('All');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('General');
   const [priority, setPriority] = useState('Important');
@@ -60,23 +55,19 @@ export default function SafetyMeasures() {
     return () => unsub();
   }, []);
 
-  const handleImageChange = async (e) => {
+  const handleImageSelect = async (file) => {
     setFeedback(null);
-    const file = e.target.files?.[0];
-    if (!file) return;
     try {
       const compressed = await compressImageFile(file);
-      setImageData(compressed);
+      setImageData({ ...compressed, name: file.name });
     } catch (err) {
       setImageData(null);
       setFeedback({ type: 'error', text: err.message });
     }
   };
 
-  const handlePdfChange = async (e) => {
+  const handlePdfSelect = async (file) => {
     setFeedback(null);
-    const file = e.target.files?.[0];
-    if (!file) return;
     try {
       const parsed = await readPdfFile(file);
       setPdfData(parsed);
@@ -89,8 +80,6 @@ export default function SafetyMeasures() {
   const handlePublish = async (e) => {
     e.preventDefault();
     setFeedback(null);
-
-    const uid = 'admin';
 
     const finalImageUrl = imageMode === 'url' ? imageUrl.trim() : '';
     const finalImageBase64 = imageMode === 'upload' && imageData?.base64 ? imageData.base64 : '';
@@ -115,7 +104,7 @@ export default function SafetyMeasures() {
         fileSize: pdfData?.fileSize || 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        createdBy: uid,
+        createdBy: 'admin',
       });
 
       const hasImage = Boolean(finalImageUrl || finalImageBase64);
@@ -134,7 +123,7 @@ export default function SafetyMeasures() {
           hasImage,
           hasPdf,
           createdAt: serverTimestamp(),
-          createdBy: uid,
+          createdBy: 'admin',
         });
       }
 
@@ -167,70 +156,97 @@ export default function SafetyMeasures() {
     }
   };
 
+  const filteredItems = items.filter(
+    (item) => activeFilter === 'All' || item.category === activeFilter
+  );
+
   return (
     <>
-      <Header title="Safety Measures & Instructions" subtitle="Send safety rules, posters & PDF instructions to users">
+      <Header title="Safety Measures & Instructions" subtitle="Publish safety rules, posters & instruction PDFs to users">
         <span className="badge badge-green">{items.length} Active</span>
       </Header>
 
       <div className="page-container fade-in">
-        <div className="content-grid">
+        <div className="publish-grid">
+          {/* Published Feed */}
           <div className="card">
-            <div className="card-title">Published Safety Guidelines</div>
-            {items.length === 0 ? (
-              <div className="empty-state">
+            <div className="feed-toolbar">
+              <div className="card-title" style={{ marginBottom: 0 }}>Published Safety Guidelines</div>
+              <div className="filter-pills">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`filter-pill ${activeFilter === cat ? 'active' : ''}`}
+                    onClick={() => setActiveFilter(cat)}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredItems.length === 0 ? (
+              <div className="empty-state" style={{ padding: '44px 20px' }}>
                 <div className="empty-icon">🛡️</div>
-                <div className="empty-title">No Safety Measures Yet</div>
+                <div className="empty-title">
+                  {items.length === 0 ? 'No Safety Measures Published' : `No ${activeFilter} guidelines`}
+                </div>
                 <div className="empty-desc">
-                  Add safety instructions, images, or PDFs on the right to notify students and drivers.
+                  Add instructions, a poster image, or a PDF on the right to notify students and drivers.
                 </div>
               </div>
             ) : (
-              <div className="zone-list">
-                {items.map((item) => {
-                  const thumbSrc = item.imageBase64
+              <div className="feed-list">
+                {filteredItems.map((item) => {
+                  const imgSrc = item.imageBase64
                     ? `data:image/jpeg;base64,${item.imageBase64}`
                     : item.imageUrl;
                   const hasPdf = Boolean(item.pdfUrl || item.pdfBase64);
 
                   return (
-                    <div key={item.id} className="zone-item" style={{ alignItems: 'flex-start', gap: 14 }}>
-                      {thumbSrc && (
-                        <img
-                          src={thumbSrc}
-                          alt={item.title}
-                          style={{ width: 68, height: 68, objectFit: 'cover', borderRadius: 10, flexShrink: 0 }}
-                        />
-                      )}
-                      <div style={{ flex: 1 }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
-                          <span className={`badge ${PRIORITY_BADGES[item.priority] || 'badge-blue'}`}>
-                            {item.priority}
-                          </span>
-                          <span className="badge badge-blue">{item.category}</span>
+                    <div key={item.id} className="feed-card">
+                      <div className="feed-card-top">
+                        <div>
+                          <div className="feed-badges">
+                            <span className={`badge ${PRIORITY_BADGES[item.priority] || 'badge-blue'}`}>
+                              {item.priority}
+                            </span>
+                            <span className="badge badge-blue">{item.category}</span>
+                          </div>
+                          <div className="feed-title">{item.title}</div>
                         </div>
-                        <div className="zone-name" style={{ marginBottom: 4 }}>{item.title}</div>
-                        <div className="zone-meta" style={{ whiteSpace: 'pre-line', color: 'var(--text-primary)' }}>
-                          {item.instructions}
-                        </div>
+                        <span className="feed-time">{formatTimestamp(item.createdAt)}</span>
                       </div>
-                      <div className="zone-actions" style={{ flexDirection: 'column' }}>
-                        {hasPdf && (
+
+                      <div className="feed-body">{item.instructions}</div>
+
+                      {imgSrc && <img src={imgSrc} alt={item.title} className="feed-image" />}
+
+                      <div className="feed-media-row">
+                        <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                          {hasPdf
+                            ? `📎 ${item.fileName || 'safety.pdf'}${item.fileSize > 0 ? ` · ${formatBytes(item.fileSize)}` : ''}`
+                            : 'Text & visual notice'}
+                        </span>
+                        <div className="zone-actions">
+                          {hasPdf && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => openPdfDocument(item)}
+                            >
+                              Open PDF
+                            </button>
+                          )}
                           <button
                             type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => openPdfDocument(item)}
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleDelete(item.id)}
                           >
-                            Open PDF
+                            Delete
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          onClick={() => handleDelete(item.id)}
-                        >
-                          Delete
-                        </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -239,40 +255,35 @@ export default function SafetyMeasures() {
             )}
           </div>
 
-          <div className="card">
-            <div className="card-title">Send Safety Measure / Instruction</div>
-            <form onSubmit={handlePublish} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Title
-                </label>
+          {/* Composer Card */}
+          <div className="card composer-card">
+            <div className="card-title" style={{ marginBottom: 16 }}>Send Safety Measure</div>
+            <form onSubmit={handlePublish} className="form-stack">
+              <div className="form-field">
+                <label className="form-label">Title</label>
                 <input
                   type="text"
                   required
+                  className="form-input"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Rainy Day Boarding Guidelines"
-                  style={inputStyle}
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                    Category
-                  </label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)} style={inputStyle}>
+              <div className="form-row-2">
+                <div className="form-field">
+                  <label className="form-label">Category</label>
+                  <select className="form-select" value={category} onChange={(e) => setCategory(e.target.value)}>
                     <option value="General">General</option>
                     <option value="Boarding">Boarding</option>
                     <option value="Emergency">Emergency</option>
                     <option value="Rules">Rules</option>
                   </select>
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                    Priority
-                  </label>
-                  <select value={priority} onChange={(e) => setPriority(e.target.value)} style={inputStyle}>
+                <div className="form-field">
+                  <label className="form-label">Priority</label>
+                  <select className="form-select" value={priority} onChange={(e) => setPriority(e.target.value)}>
                     <option value="Normal">Normal</option>
                     <option value="Important">Important</option>
                     <option value="Urgent">Urgent</option>
@@ -280,124 +291,79 @@ export default function SafetyMeasures() {
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Instructions
-                </label>
+              <div className="form-field">
+                <label className="form-label">Instructions</label>
                 <textarea
-                  rows={4}
                   required
+                  className="form-textarea"
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
-                  placeholder="Enter safety steps or instructions for students and drivers..."
-                  style={{ ...inputStyle, resize: 'vertical' }}
+                  placeholder="Enter safety steps or rules for students and drivers..."
                 />
               </div>
 
-              {/* Image attachment */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <label style={{ fontSize: 13, fontWeight: 600 }}>Safety Image (Optional)</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${imageMode === 'upload' ? 'btn-primary' : 'btn-secondary'}`}
-                      onClick={() => setImageMode('upload')}
-                    >
-                      Upload
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${imageMode === 'url' ? 'btn-primary' : 'btn-secondary'}`}
-                      onClick={() => setImageMode('url')}
-                    >
-                      URL
-                    </button>
-                  </div>
-                </div>
-                {imageMode === 'upload' ? (
-                  <div style={{ border: '1px dashed var(--border-color)', borderRadius: 10, padding: 10, background: 'var(--bg-system)' }}>
-                    <input type="file" accept="image/*" onChange={handleImageChange} />
-                    {imageData?.previewUrl && (
-                      <img
-                        src={imageData.previewUrl}
-                        alt="Preview"
-                        style={{ width: '100%', maxHeight: 140, objectFit: 'cover', borderRadius: 8, marginTop: 8 }}
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <input
-                    type="url"
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="https://... image link"
-                    style={inputStyle}
-                  />
-                )}
-              </div>
+              <FileUploadField
+                label="Safety Image (Optional)"
+                hint="PNG, JPG, WebP · Auto-compressed for fast loading"
+                accept="image/*"
+                mode={imageMode}
+                onModeChange={setImageMode}
+                urlValue={imageUrl}
+                onUrlChange={setImageUrl}
+                urlPlaceholder="https://... image link"
+                fileInfo={imageData ? { name: imageData.name || 'Compressed image', size: 0 } : null}
+                previewUrl={imageData?.previewUrl}
+                onFileSelect={handleImageSelect}
+                onClearFile={() => setImageData(null)}
+                icon="🖼️"
+                dropTitle="Click or drop safety image here"
+              />
 
-              {/* PDF attachment */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                  <label style={{ fontSize: 13, fontWeight: 600 }}>Instruction PDF (Optional)</label>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${pdfMode === 'upload' ? 'btn-primary' : 'btn-secondary'}`}
-                      onClick={() => setPdfMode('upload')}
-                    >
-                      Upload
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${pdfMode === 'url' ? 'btn-primary' : 'btn-secondary'}`}
-                      onClick={() => setPdfMode('url')}
-                    >
-                      URL
-                    </button>
-                  </div>
-                </div>
-                {pdfMode === 'upload' ? (
-                  <div style={{ border: '1px dashed var(--border-color)', borderRadius: 10, padding: 10, background: 'var(--bg-system)' }}>
-                    <input type="file" accept="application/pdf,.pdf" onChange={handlePdfChange} />
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                      {pdfData ? `${pdfData.fileName} (${formatBytes(pdfData.fileSize)})` : 'Up to 650 KB PDF'}
-                    </div>
-                  </div>
-                ) : (
-                  <input
-                    type="url"
-                    value={pdfUrl}
-                    onChange={(e) => setPdfUrl(e.target.value)}
-                    placeholder="https://... PDF link"
-                    style={inputStyle}
-                  />
-                )}
-              </div>
+              <FileUploadField
+                label="Instruction PDF (Optional)"
+                hint="PDF up to 650 KB (use Paste Link for larger files)"
+                accept="application/pdf,.pdf"
+                mode={pdfMode}
+                onModeChange={setPdfMode}
+                urlValue={pdfUrl}
+                onUrlChange={setPdfUrl}
+                urlPlaceholder="https://... PDF link"
+                fileInfo={pdfData ? { name: pdfData.fileName, size: pdfData.fileSize } : null}
+                onFileSelect={handlePdfSelect}
+                onClearFile={() => setPdfData(null)}
+                icon="📄"
+                dropTitle="Click or drop instruction PDF here"
+              />
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={sendNotification}
-                  onChange={(e) => setSendNotification(e.target.checked)}
-                />
-                Send notification to all users immediately
-              </label>
+              <div
+                className="toggle-row"
+                onClick={() => setSendNotification((v) => !v)}
+                role="switch"
+                aria-checked={sendNotification}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSendNotification((v) => !v);
+                  }
+                }}
+              >
+                <span className="toggle-text">Notify all users immediately</span>
+                <div className={`ios-switch ${sendNotification ? 'on' : ''}`}>
+                  <div className="ios-switch-knob" />
+                </div>
+              </div>
 
               {feedback && (
-                <div style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  fontSize: 13,
-                  background: feedback.type === 'error' ? 'rgba(255,59,48,0.1)' : 'rgba(52,199,89,0.15)',
-                  color: feedback.type === 'error' ? '#c91b12' : '#248a3d',
-                }}>
-                  {feedback.text}
-                </div>
+                <div className={`feedback-banner ${feedback.type}`}>{feedback.text}</div>
               )}
 
-              <button type="submit" disabled={isPublishing} className="btn btn-primary" style={{ padding: '12px 16px' }}>
+              <button
+                type="submit"
+                disabled={isPublishing}
+                className="btn btn-primary"
+                style={{ padding: '12px 16px', fontWeight: 600 }}
+              >
                 {isPublishing ? 'Publishing...' : 'Publish Safety Measure'}
               </button>
             </form>

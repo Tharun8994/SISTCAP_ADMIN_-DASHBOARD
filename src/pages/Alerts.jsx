@@ -11,19 +11,18 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import Header from '../components/Header';
+import { formatTimestamp } from '../utils/mediaHelpers';
 
-const inputStyle = {
-  width: '100%',
-  padding: '10px 14px',
-  borderRadius: 10,
-  border: '1px solid var(--border-color)',
-  fontSize: 14,
-  fontFamily: 'inherit',
-  background: '#fff',
-};
+const TYPES = [
+  { key: 'all', label: 'All' },
+  { key: 'route_pdf', label: 'Route PDFs' },
+  { key: 'safety_measure', label: 'Safety' },
+  { key: 'general', label: 'Broadcasts' },
+];
 
 export default function Alerts() {
   const [notifications, setNotifications] = useState([]);
+  const [filterType, setFilterType] = useState('all');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState('Normal');
@@ -43,7 +42,6 @@ export default function Alerts() {
   const handleSend = async (e) => {
     e.preventDefault();
     setFeedback(null);
-    const uid = 'admin';
 
     setIsSending(true);
     try {
@@ -57,7 +55,7 @@ export default function Alerts() {
         hasImage: false,
         hasPdf: false,
         createdAt: serverTimestamp(),
-        createdBy: uid,
+        createdBy: 'admin',
       });
       setTitle('');
       setBody('');
@@ -77,106 +75,125 @@ export default function Alerts() {
     }
   };
 
+  const filteredNotifications = notifications.filter(
+    (n) => filterType === 'all' || n.type === filterType
+  );
+
   return (
     <>
-      <Header title="User Notifications" subtitle="Live alerts sent to students & drivers">
+      <Header title="User Notifications" subtitle="Live alert feed sent to student & driver devices">
         <span className="badge badge-orange">{notifications.length} Sent</span>
       </Header>
 
       <div className="page-container fade-in">
-        <div className="content-grid">
+        <div className="publish-grid">
           <div className="card">
-            <div className="card-title">Sent Notifications Log</div>
-            {notifications.length === 0 ? (
-              <div className="empty-state">
+            <div className="feed-toolbar">
+              <div className="card-title" style={{ marginBottom: 0 }}>Sent Notifications Log</div>
+              <div className="filter-pills">
+                {TYPES.map((t) => (
+                  <button
+                    key={t.key}
+                    type="button"
+                    className={`filter-pill ${filterType === t.key ? 'active' : ''}`}
+                    onClick={() => setFilterType(t.key)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredNotifications.length === 0 ? (
+              <div className="empty-state" style={{ padding: '44px 20px' }}>
                 <div className="empty-icon">🔔</div>
-                <div className="empty-title">No Notifications Sent Yet</div>
+                <div className="empty-title">No Notifications Sent</div>
                 <div className="empty-desc">
-                  Notifications appear automatically when you publish Route PDFs or Safety Measures, or send one manually.
+                  Notifications appear automatically when publishing Route PDFs or Safety Measures, or from Quick Broadcast.
                 </div>
               </div>
             ) : (
-              <div className="zone-list">
-                {notifications.map((n) => (
-                  <div key={n.id} className="zone-item" style={{ alignItems: 'flex-start', gap: 12 }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
-                        <span className={`badge ${n.priority === 'Urgent' ? 'badge-red' : n.priority === 'Important' ? 'badge-orange' : 'badge-blue'}`}>
-                          {n.priority}
-                        </span>
-                        <span className="badge badge-blue">
-                          {n.type === 'route_pdf' ? 'Route PDF' : n.type === 'safety_measure' ? 'Safety' : 'General'}
-                        </span>
-                        {n.hasImage && <span className="badge badge-green">Image</span>}
-                        {n.hasPdf && <span className="badge badge-green">PDF</span>}
+              <div className="feed-list">
+                {filteredNotifications.map((n) => (
+                  <div key={n.id} className="feed-card">
+                    <div className="feed-card-top">
+                      <div>
+                        <div className="feed-badges">
+                          <span className={`badge ${n.priority === 'Urgent' ? 'badge-red' : n.priority === 'Important' ? 'badge-orange' : 'badge-blue'}`}>
+                            {n.priority}
+                          </span>
+                          <span className="badge badge-blue">
+                            {n.type === 'route_pdf' ? 'Route PDF' : n.type === 'safety_measure' ? 'Safety' : 'Broadcast'}
+                          </span>
+                          {n.hasImage && <span className="badge badge-green">Image</span>}
+                          {n.hasPdf && <span className="badge badge-green">PDF</span>}
+                        </div>
+                        <div className="feed-title">{n.title}</div>
                       </div>
-                      <div className="zone-name">{n.title}</div>
-                      <div className="zone-meta" style={{ color: 'var(--text-primary)', marginTop: 4 }}>{n.body}</div>
+                      <span className="feed-time">{formatTimestamp(n.createdAt)}</span>
                     </div>
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(n.id)}>
-                      Delete
-                    </button>
+
+                    <div className="feed-body">{n.body}</div>
+
+                    <div className="feed-media-row">
+                      <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                        Delivered to mobile Alerts tab
+                      </span>
+                      <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(n.id)}>
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="card">
-            <div className="card-title">Send Quick Broadcast</div>
-            <form onSubmit={handleSend} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Alert Title
-                </label>
+          <div className="card composer-card">
+            <div className="card-title" style={{ marginBottom: 16 }}>Send Quick Broadcast</div>
+            <form onSubmit={handleSend} className="form-stack">
+              <div className="form-field">
+                <label className="form-label">Alert Title</label>
                 <input
                   type="text"
                   required
+                  className="form-input"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Bus 42 Delayed 10 mins"
-                  style={inputStyle}
                 />
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Priority
-                </label>
-                <select value={priority} onChange={(e) => setPriority(e.target.value)} style={inputStyle}>
+              <div className="form-field">
+                <label className="form-label">Priority</label>
+                <select className="form-select" value={priority} onChange={(e) => setPriority(e.target.value)}>
                   <option value="Normal">Normal</option>
                   <option value="Important">Important</option>
                   <option value="Urgent">Urgent</option>
                 </select>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Message
-                </label>
+              <div className="form-field">
+                <label className="form-label">Message</label>
                 <textarea
-                  rows={4}
                   required
+                  className="form-textarea"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Write update for students and drivers..."
-                  style={{ ...inputStyle, resize: 'vertical' }}
                 />
               </div>
 
               {feedback && (
-                <div style={{
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  fontSize: 13,
-                  background: feedback.type === 'error' ? 'rgba(255,59,48,0.1)' : 'rgba(52,199,89,0.15)',
-                  color: feedback.type === 'error' ? '#c91b12' : '#248a3d',
-                }}>
-                  {feedback.text}
-                </div>
+                <div className={`feedback-banner ${feedback.type}`}>{feedback.text}</div>
               )}
 
-              <button type="submit" disabled={isSending} className="btn btn-primary" style={{ padding: '12px 16px' }}>
+              <button
+                type="submit"
+                disabled={isSending}
+                className="btn btn-primary"
+                style={{ padding: '12px 16px', fontWeight: 600 }}
+              >
                 {isSending ? 'Sending...' : 'Send Notification'}
               </button>
             </form>

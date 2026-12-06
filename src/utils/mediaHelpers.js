@@ -121,3 +121,15 @@ export function openPdfDocument({ pdfUrl, pdfBase64 }) {
     setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   }
 }
+
+export function formatTimestamp(ts) {
+  if (!ts) return 'Just now';
+  const date = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  if (Number.isNaN(date.getTime())) return 'Just now';
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
