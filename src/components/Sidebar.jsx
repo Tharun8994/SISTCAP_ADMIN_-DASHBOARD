@@ -1,10 +1,6 @@
 import { NavLink } from 'react-router-dom';
-import { signOut } from 'firebase/auth';
-import { auth } from '../firebase';
 
-export default function Sidebar({ userEmail }) {
-  const initial = userEmail ? userEmail[0].toUpperCase() : 'A';
-
+export default function Sidebar() {
   return (
     <aside className="sidebar">
       {/* Logo */}
@@ -66,24 +62,14 @@ export default function Sidebar({ userEmail }) {
       </nav>
 
       {/* Admin Info */}
-      <div className="sidebar-footer" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="sidebar-footer">
         <div className="admin-badge">
-          <div className="admin-avatar">{initial}</div>
-          <div className="admin-info" style={{ minWidth: 0 }}>
-            <div className="admin-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {userEmail || 'Admin'}
-            </div>
-            <div className="admin-role">Authorized Admin</div>
+          <div className="admin-avatar">A</div>
+          <div className="admin-info">
+            <div className="admin-name">Admin</div>
+            <div className="admin-role">Super Administrator</div>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => signOut(auth)}
-          style={{ width: '100%' }}
-        >
-          Sign Out
-        </button>
       </div>
     </aside>
   );

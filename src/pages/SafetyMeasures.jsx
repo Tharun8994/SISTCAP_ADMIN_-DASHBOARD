@@ -9,7 +9,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db } from '../firebase';
 import Header from '../components/Header';
 import {
   readPdfFile,
@@ -90,8 +90,7 @@ export default function SafetyMeasures() {
     e.preventDefault();
     setFeedback(null);
 
-    const uid = auth.currentUser?.uid;
-    if (!uid) return;
+    const uid = 'admin';
 
     const finalImageUrl = imageMode === 'url' ? imageUrl.trim() : '';
     const finalImageBase64 = imageMode === 'upload' && imageData?.base64 ? imageData.base64 : '';
