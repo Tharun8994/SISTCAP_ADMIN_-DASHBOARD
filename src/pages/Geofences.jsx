@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { MapContainer, TileLayer, Circle, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import { collection, getDocs, doc, writeBatch } from 'firebase/firestore';
+import { collection, getDocs, onSnapshot, doc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 import Header from '../components/Header';
 import 'leaflet/dist/leaflet.css';
@@ -57,11 +57,14 @@ export default function Geofences() {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    getDocs(collection(db, 'geofences')).then(snap => {
-      if (!snap.empty) {
-        setZones(snap.docs.map(d => d.data()));
-      }
-    }).catch(console.error);
+    const unsub = onSnapshot(
+      collection(db, 'geofences'),
+      (snap) => {
+        setZones(snap.docs.map((d) => d.data()));
+      },
+      console.error
+    );
+    return () => unsub();
   }, []);
 
   const place = useCallback((latlng) => {

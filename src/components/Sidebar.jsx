@@ -39,8 +39,8 @@ export default function Sidebar() {
         </NavLink>
 
         <NavLink to="/routes" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
-          <span className="nav-icon">📄</span>
-          Route PDFs
+          <span className="nav-icon">🛣️</span>
+          Routes
         </NavLink>
 
         <NavLink to="/safety" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>

@@ -15,7 +15,7 @@ import { formatTimestamp } from '../utils/mediaHelpers';
 
 const TYPES = [
   { key: 'all', label: 'All' },
-  { key: 'route_pdf', label: 'Route PDFs' },
+  { key: 'bus_route', label: 'Routes' },
   { key: 'safety_measure', label: 'Safety' },
   { key: 'general', label: 'Broadcasts' },
 ];
@@ -123,7 +123,13 @@ export default function Alerts() {
                             {n.priority}
                           </span>
                           <span className="badge badge-blue">
-                            {n.type === 'route_pdf' ? 'Route PDF' : n.type === 'safety_measure' ? 'Safety' : 'Broadcast'}
+                            {n.type === 'bus_route'
+                              ? 'Bus Route'
+                              : n.type === 'route_pdf'
+                                ? 'Route PDF'
+                                : n.type === 'safety_measure'
+                                  ? 'Safety'
+                                  : 'Broadcast'}
                           </span>
                           {n.hasImage && <span className="badge badge-green">Image</span>}
                           {n.hasPdf && <span className="badge badge-green">PDF</span>}
