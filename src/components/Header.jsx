@@ -2,6 +2,7 @@ const PAGE_ICONS = {
   Dashboard: '📊',
   'Live Map': '🗺️',
   Geofences: '📍',
+  'Campus Blocks': '🏛️',
   'Bus Fleet': '🚌',
   'Driver QR (BYOD)': '📲',
   'Bus Routes': '🛣️',

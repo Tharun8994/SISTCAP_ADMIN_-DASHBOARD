@@ -16,6 +16,7 @@ const COLLECTIONS = [
   { key: 'driver_qr_passes', label: 'Driver QR Passes', icon: '📲' },
   { key: 'live_buses', label: 'Live BYOD Buses', icon: '🚌' },
   { key: 'driver_notifications', label: 'Driver Broadcasts', icon: '📢' },
+  { key: 'campus_blocks', label: 'Campus Blocks', icon: '🏛️' },
 ];
 
 export default function Settings() {

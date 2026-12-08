@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import LiveMap from './pages/LiveMap';
 import Geofences from './pages/Geofences';
+import CampusBlocks from './pages/CampusBlocks';
 import BusFleet from './pages/BusFleet';
 import DriverQr from './pages/DriverQr';
 import RoutesPage from './pages/Routes';
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/live-map" element={<LiveMap />} />
             <Route path="/geofences" element={<Geofences />} />
+            <Route path="/campus-blocks" element={<CampusBlocks />} />
             <Route path="/buses" element={<BusFleet />} />
             <Route path="/driver-qr" element={<DriverQr />} />
             <Route path="/routes" element={<RoutesPage />} />

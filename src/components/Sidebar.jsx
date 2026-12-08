@@ -33,6 +33,11 @@ export default function Sidebar() {
           Geofences
         </NavLink>
 
+        <NavLink to="/campus-blocks" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <span className="nav-icon">🏛️</span>
+          Campus Blocks
+        </NavLink>
+
         <NavLink to="/buses" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <span className="nav-icon">🚌</span>
           Bus Fleet
