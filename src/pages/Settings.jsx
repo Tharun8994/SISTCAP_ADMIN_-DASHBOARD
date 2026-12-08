@@ -12,6 +12,7 @@ const COLLECTIONS = [
   { key: 'user_notifications', label: 'Notifications', icon: '🔔' },
   { key: 'lost_and_found', label: 'Lost & Found', icon: '📦' },
   { key: 'incident_reports', label: 'Incidents & Feedback', icon: '🚨' },
+  { key: 'bus_requests', label: 'Bus Requests', icon: '🙋' },
 ];
 
 export default function Settings() {

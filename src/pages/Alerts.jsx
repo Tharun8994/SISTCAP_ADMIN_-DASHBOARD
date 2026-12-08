@@ -18,6 +18,7 @@ const TYPES = [
   { key: 'bus_route', label: 'Routes' },
   { key: 'safety_measure', label: 'Safety' },
   { key: 'lost_found', label: 'Lost & Found' },
+  { key: 'bus_request', label: 'Bus Requests' },
   { key: 'general', label: 'Broadcasts' },
 ];
 
@@ -128,7 +129,9 @@ export default function Alerts() {
                               ? 'Bus Route'
                               : n.type === 'lost_found'
                                 ? 'Lost & Found'
-                                : n.type === 'route_pdf'
+                                : n.type === 'bus_request'
+                                  ? 'Bus Request'
+                                  : n.type === 'route_pdf'
                                   ? 'Route PDF'
                                   : n.type === 'safety_measure'
                                     ? 'Safety'

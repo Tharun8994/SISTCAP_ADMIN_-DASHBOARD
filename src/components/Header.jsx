@@ -7,6 +7,7 @@ const PAGE_ICONS = {
   'Safety Measures & Instructions': '🛡️',
   'Digital Lost & Found': '📦',
   'Incidents & Feedback': '🚨',
+  'Bus Requests': '🙋',
   'User Notifications': '🔔',
   Settings: '⚙️',
 };

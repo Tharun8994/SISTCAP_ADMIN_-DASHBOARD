@@ -8,6 +8,7 @@ import RoutesPage from './pages/Routes';
 import SafetyMeasures from './pages/SafetyMeasures';
 import LostAndFound from './pages/LostAndFound';
 import Incidents from './pages/Incidents';
+import BusRequests from './pages/BusRequests';
 import Alerts from './pages/Alerts';
 import Settings from './pages/Settings';
 import './index.css';
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="/safety" element={<SafetyMeasures />} />
             <Route path="/lost-and-found" element={<LostAndFound />} />
             <Route path="/incidents" element={<Incidents />} />
+            <Route path="/bus-requests" element={<BusRequests />} />
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>

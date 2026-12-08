@@ -58,6 +58,11 @@ export default function Sidebar() {
           Incidents &amp; Replies
         </NavLink>
 
+        <NavLink to="/bus-requests" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <span className="nav-icon">🙋</span>
+          Bus Requests
+        </NavLink>
+
         <div className="nav-section-title">System</div>
 
         <NavLink to="/alerts" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
