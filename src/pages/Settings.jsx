@@ -13,6 +13,8 @@ const COLLECTIONS = [
   { key: 'lost_and_found', label: 'Lost & Found', icon: '📦' },
   { key: 'incident_reports', label: 'Incidents & Feedback', icon: '🚨' },
   { key: 'bus_requests', label: 'Bus Requests', icon: '🙋' },
+  { key: 'driver_qr_passes', label: 'Driver QR Passes', icon: '📲' },
+  { key: 'live_buses', label: 'Live BYOD Buses', icon: '🚌' },
 ];
 
 export default function Settings() {

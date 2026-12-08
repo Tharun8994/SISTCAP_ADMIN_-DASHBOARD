@@ -4,6 +4,7 @@ import L from 'leaflet';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useGpsTracker } from '../services/gps-tracker';
+import { useLiveBuses } from '../services/live-buses';
 import Header from '../components/Header';
 import 'leaflet/dist/leaflet.css';
 
@@ -88,15 +89,20 @@ const MAP_LAYERS = {
 };
 
 // Auto-center on bus when first GPS data arrives
-function AutoCenter({ busLocation }) {
+function AutoCenter({ busLocation, activeByodBuses }) {
   const map = useMap();
   const hasCentered = useRef(false);
   useEffect(() => {
-    if (busLocation && !hasCentered.current) {
+    if (hasCentered.current) return;
+    const firstByod = activeByodBuses?.[0];
+    if (firstByod && Number.isFinite(Number(firstByod.lat)) && Number.isFinite(Number(firstByod.lng))) {
+      map.flyTo([Number(firstByod.lat), Number(firstByod.lng)], 16, { duration: 1.3 });
+      hasCentered.current = true;
+    } else if (busLocation) {
       map.flyTo([busLocation.lat, busLocation.lng], 16, { duration: 1.5 });
       hasCentered.current = true;
     }
-  }, [busLocation, map]);
+  }, [busLocation, activeByodBuses, map]);
   return null;
 }
 
@@ -140,8 +146,10 @@ export default function LiveMap() {
   const [geofences, setGeofences] = useState([]);
   const [zoomLevel, setZoomLevel] = useState(16);
   
-  // 🔥 Live GPS from ESP32
+  // 🔥 Live GPS from ESP32 + BYOD Driver Phones
   const { busLocation, isConnected, isStale, history, error } = useGpsTracker();
+  const { activeBuses: activeByodBuses } = useLiveBuses();
+  const totalLive = activeByodBuses.length + (isConnected && !isStale ? 1 : 0);
 
   useEffect(() => {
     const unsubGeofences = onSnapshot(collection(db, 'geofences'), (snap) => {
@@ -164,10 +172,10 @@ export default function LiveMap() {
           }}>
             <span style={{
               width: 8, height: 8, borderRadius: '50%',
-              background: isStale ? '#ff3b30' : (isConnected ? '#34c759' : '#ff9500'),
-              boxShadow: isStale ? '0 0 8px rgba(255,59,48,0.5)' : (isConnected ? '0 0 8px rgba(52,199,89,0.5)' : 'none'),
+              background: totalLive > 0 ? '#34c759' : (isStale ? '#ff3b30' : '#ff9500'),
+              boxShadow: totalLive > 0 ? '0 0 8px rgba(52,199,89,0.5)' : (isStale ? '0 0 8px rgba(255,59,48,0.5)' : 'none'),
             }}></span>
-            {isStale ? 'Signal Lost' : (isConnected ? 'GPS Live' : 'Connecting...')}
+            {totalLive > 0 ? `${totalLive} Live Bus${totalLive > 1 ? 'es' : ''}` : (isStale ? 'Signal Lost' : 'Connecting...')}
           </div>
 
           {/* Layer buttons */}
@@ -199,8 +207,34 @@ export default function LiveMap() {
             attribution=""
           />
 
-          <AutoCenter busLocation={busLocation} />
+          <AutoCenter busLocation={busLocation} activeByodBuses={activeByodBuses} />
           <ZoomListener setZoom={setZoomLevel} />
+
+          {/* 📱 LIVE BYOD BUSES from Driver Phones */}
+          {activeByodBuses.map((bus) => (
+            <Marker
+              key={bus.id}
+              position={[Number(bus.lat), Number(bus.lng)]}
+              icon={getBusIcon(false, zoomLevel)}
+            >
+              <Popup>
+                <div style={{ fontFamily: 'Inter, sans-serif', minWidth: 210 }}>
+                  <strong style={{ fontSize: 14, color: '#1c1c1e' }}>
+                    🚌 {bus.busNumber} · Live BYOD
+                  </strong>
+                  {bus.routeTitle && (
+                    <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 4 }}>{bus.routeTitle}</div>
+                  )}
+                  <div style={{ fontSize: 12, color: '#48484a', marginTop: 8, lineHeight: 1.6 }}>
+                    <div><strong>Driver:</strong> {bus.driverName}</div>
+                    <div><strong>Phone:</strong> {bus.driverPhone} · <strong>Age:</strong> {bus.driverAge}</div>
+                    <div>🏎️ Speed: {Number(bus.speed || 0).toFixed(1)} km/h</div>
+                    <div>📍 {Number(bus.lat).toFixed(5)}, {Number(bus.lng).toFixed(5)}</div>
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
 
           {/* 🚌 LIVE BUS from ESP32 GPS */}
           {busLocation && (

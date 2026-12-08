@@ -38,6 +38,11 @@ export default function Sidebar() {
           Bus Fleet
         </NavLink>
 
+        <NavLink to="/driver-qr" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <span className="nav-icon">📲</span>
+          Driver QR (BYOD)
+        </NavLink>
+
         <NavLink to="/routes" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
           <span className="nav-icon">🛣️</span>
           Routes

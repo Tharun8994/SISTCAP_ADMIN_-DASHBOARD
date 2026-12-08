@@ -3,12 +3,15 @@ import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
 import { db } from '../firebase';
 import { useGpsTracker } from '../services/gps-tracker';
+import { useLiveBuses } from '../services/live-buses';
 import Header from '../components/Header';
 
 export default function BusFleet() {
   const [routes, setRoutes] = useState([]);
   const [errorMsg, setErrorMsg] = useState(null);
   const { busLocation, isConnected, isStale } = useGpsTracker();
+  const { activeBuses: activeByodBuses } = useLiveBuses();
+  const totalLive = activeByodBuses.length + (isConnected && !isStale ? 1 : 0);
 
   useEffect(() => {
     const q = query(collection(db, 'bus_routes'), orderBy('createdAt', 'desc'));
@@ -24,8 +27,9 @@ export default function BusFleet() {
     <>
       <Header
         title="Bus Fleet"
-        subtitle="Cloud-synced active fleet, assigned drivers & live GPS unit status"
+        subtitle="Cloud-synced active fleet, attached BYOD drivers & live GPS unit status"
       >
+        <span className="badge badge-green">{totalLive} Live</span>
         <span className="badge badge-blue">{routes.length} Buses</span>
         <Link to="/routes" className="btn btn-primary" style={{ textDecoration: 'none' }}>
           Manage Routes & Drivers
@@ -49,11 +53,11 @@ export default function BusFleet() {
             <div className="stat-icon green">📡</div>
             <div
               className="stat-value"
-              style={{ fontSize: 22, color: isStale ? '#ff3b30' : (isConnected ? '#34c759' : '#ff9500') }}
+              style={{ fontSize: 22, color: totalLive > 0 ? '#34c759' : (isStale ? '#ff3b30' : '#ff9500') }}
             >
-              {isStale ? 'Signal Stale' : (isConnected ? 'GPS Live' : 'Waiting GPS')}
+              {totalLive > 0 ? `${totalLive} Live` : (isStale ? 'Signal Stale' : 'Waiting GPS')}
             </div>
-            <div className="stat-label">Hardware Tracker Unit</div>
+            <div className="stat-label">Live GPS Transmitters</div>
           </div>
           <div className="card stat-card">
             <div className="stat-icon orange">🏎️</div>
@@ -86,22 +90,43 @@ export default function BusFleet() {
                   </tr>
                 </thead>
                 <tbody>
-                  {routes.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <span className="badge badge-blue">🚌 {r.busNumber}</span>
-                      </td>
-                      <td style={{ fontWeight: 600 }}>{r.routeTitle}</td>
-                      <td>{r.driverName}</td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{r.driverPhone || '—'}</td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{r.timing || '—'}</td>
-                      <td>
-                        <span className={`badge ${isStale ? 'badge-orange' : (isConnected ? 'badge-green' : 'badge-blue')}`}>
-                          {isStale ? 'Standby' : (isConnected ? 'ESP32 Linked' : 'Scheduled')}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {routes.map((r) => {
+                    const liveByod = activeByodBuses.find(
+                      (b) => (b.busNumber || '').toLowerCase() === (r.busNumber || '').toLowerCase()
+                    );
+                    return (
+                      <tr key={r.id}>
+                        <td>
+                          <span className="badge badge-blue">🚌 {r.busNumber}</span>
+                        </td>
+                        <td style={{ fontWeight: 600 }}>{r.routeTitle}</td>
+                        <td>
+                          {liveByod ? (
+                            <>
+                              <strong>{liveByod.driverName}</strong> (Age {liveByod.driverAge})
+                            </>
+                          ) : (
+                            r.driverName
+                          )}
+                        </td>
+                        <td style={{ color: 'var(--text-secondary)' }}>
+                          {liveByod ? liveByod.driverPhone : (r.driverPhone || '—')}
+                        </td>
+                        <td style={{ color: 'var(--text-secondary)' }}>{r.timing || '—'}</td>
+                        <td>
+                          {liveByod ? (
+                            <span className="badge badge-green">
+                              BYOD Live ({Number(liveByod.speed || 0).toFixed(0)} km/h)
+                            </span>
+                          ) : (
+                            <span className={`badge ${isStale ? 'badge-orange' : (isConnected ? 'badge-green' : 'badge-blue')}`}>
+                              {isStale ? 'Standby' : (isConnected ? 'ESP32 Linked' : 'Scheduled')}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

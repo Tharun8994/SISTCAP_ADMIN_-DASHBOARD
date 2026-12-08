@@ -3,6 +3,7 @@ const PAGE_ICONS = {
   'Live Map': '🗺️',
   Geofences: '📍',
   'Bus Fleet': '🚌',
+  'Driver QR (BYOD)': '📲',
   'Bus Routes': '🛣️',
   'Safety Measures & Instructions': '🛡️',
   'Digital Lost & Found': '📦',

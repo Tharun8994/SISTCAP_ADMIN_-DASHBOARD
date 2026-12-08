@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard';
 import LiveMap from './pages/LiveMap';
 import Geofences from './pages/Geofences';
 import BusFleet from './pages/BusFleet';
+import DriverQr from './pages/DriverQr';
 import RoutesPage from './pages/Routes';
 import SafetyMeasures from './pages/SafetyMeasures';
 import LostAndFound from './pages/LostAndFound';
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/live-map" element={<LiveMap />} />
             <Route path="/geofences" element={<Geofences />} />
             <Route path="/buses" element={<BusFleet />} />
+            <Route path="/driver-qr" element={<DriverQr />} />
             <Route path="/routes" element={<RoutesPage />} />
             <Route path="/safety" element={<SafetyMeasures />} />
             <Route path="/lost-and-found" element={<LostAndFound />} />
