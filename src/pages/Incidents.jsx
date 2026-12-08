@@ -54,7 +54,12 @@ export default function Incidents() {
         setReports(items);
         setSelectedId((prev) => {
           if (prev && items.some((i) => i.id === prev)) return prev;
-          return items.length > 0 ? items[0].id : null;
+          if (items.length > 0) {
+            setReplyText(items[0].adminReply || '');
+            setStatusValue(items[0].status || 'Pending');
+            return items[0].id;
+          }
+          return null;
         });
       },
       (err) => setFeedback({ type: 'error', text: err.message })
@@ -64,13 +69,12 @@ export default function Incidents() {
 
   const selected = reports.find((r) => r.id === selectedId) || null;
 
-  useEffect(() => {
-    if (selected) {
-      setReplyText(selected.adminReply || '');
-      setStatusValue(selected.status || 'Pending');
-      setFeedback(null);
-    }
-  }, [selected?.id]);
+  const selectReport = (report) => {
+    setSelectedId(report.id);
+    setReplyText(report.adminReply || '');
+    setStatusValue(report.status || 'Pending');
+    setFeedback(null);
+  };
 
   const filteredReports = reports.filter((r) => {
     if (typeFilter !== 'All' && r.type !== typeFilter) return false;
@@ -186,7 +190,7 @@ export default function Incidents() {
                     <div
                       key={report.id}
                       className="feed-card"
-                      onClick={() => setSelectedId(report.id)}
+                      onClick={() => selectReport(report)}
                       style={{
                         cursor: 'pointer',
                         borderColor: isActive ? 'var(--system-blue)' : undefined,
