@@ -5,6 +5,8 @@ const PAGE_ICONS = {
   'Bus Fleet': '🚌',
   'Bus Routes': '🛣️',
   'Safety Measures & Instructions': '🛡️',
+  'Digital Lost & Found': '📦',
+  'Incidents & Feedback': '🚨',
   'User Notifications': '🔔',
   Settings: '⚙️',
 };

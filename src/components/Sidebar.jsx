@@ -48,6 +48,16 @@ export default function Sidebar() {
           Safety Measures
         </NavLink>
 
+        <NavLink to="/lost-and-found" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <span className="nav-icon">📦</span>
+          Lost &amp; Found
+        </NavLink>
+
+        <NavLink to="/incidents" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
+          <span className="nav-icon">🚨</span>
+          Incidents &amp; Replies
+        </NavLink>
+
         <div className="nav-section-title">System</div>
 
         <NavLink to="/alerts" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>

@@ -17,6 +17,7 @@ const TYPES = [
   { key: 'all', label: 'All' },
   { key: 'bus_route', label: 'Routes' },
   { key: 'safety_measure', label: 'Safety' },
+  { key: 'lost_found', label: 'Lost & Found' },
   { key: 'general', label: 'Broadcasts' },
 ];
 
@@ -125,11 +126,13 @@ export default function Alerts() {
                           <span className="badge badge-blue">
                             {n.type === 'bus_route'
                               ? 'Bus Route'
-                              : n.type === 'route_pdf'
-                                ? 'Route PDF'
-                                : n.type === 'safety_measure'
-                                  ? 'Safety'
-                                  : 'Broadcast'}
+                              : n.type === 'lost_found'
+                                ? 'Lost & Found'
+                                : n.type === 'route_pdf'
+                                  ? 'Route PDF'
+                                  : n.type === 'safety_measure'
+                                    ? 'Safety'
+                                    : 'Broadcast'}
                           </span>
                           {n.hasImage && <span className="badge badge-green">Image</span>}
                           {n.hasPdf && <span className="badge badge-green">PDF</span>}

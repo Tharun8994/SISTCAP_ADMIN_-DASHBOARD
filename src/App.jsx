@@ -6,7 +6,10 @@ import LiveMap from './pages/LiveMap';
 import Geofences from './pages/Geofences';
 import RoutesPage from './pages/Routes';
 import SafetyMeasures from './pages/SafetyMeasures';
+import LostAndFound from './pages/LostAndFound';
+import Incidents from './pages/Incidents';
 import Alerts from './pages/Alerts';
+import Settings from './pages/Settings';
 import './index.css';
 
 function PlaceholderPage({ title, icon, description }) {
@@ -39,10 +42,10 @@ export default function App() {
             } />
             <Route path="/routes" element={<RoutesPage />} />
             <Route path="/safety" element={<SafetyMeasures />} />
+            <Route path="/lost-and-found" element={<LostAndFound />} />
+            <Route path="/incidents" element={<Incidents />} />
             <Route path="/alerts" element={<Alerts />} />
-            <Route path="/settings" element={
-              <PlaceholderPage title="Settings" icon="⚙️" description="System configuration and Firebase setup." />
-            } />
+            <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
       </div>
