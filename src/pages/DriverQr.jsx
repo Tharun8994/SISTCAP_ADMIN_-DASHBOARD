@@ -30,14 +30,13 @@ function buildQrPayload(pass) {
   });
 }
 
-function QrPassImage({ pass }) {
+function QrCodePreview({ pass, size = 240 }) {
   const [dataUrl, setDataUrl] = useState('');
 
   useEffect(() => {
     let active = true;
-    const payload = buildQrPayload(pass);
-    QRCode.toDataURL(payload, {
-      width: 320,
+    QRCode.toDataURL(buildQrPayload(pass), {
+      width: size * 2,
       margin: 2,
       color: { dark: '#111827', light: '#ffffff' },
     })
@@ -48,15 +47,15 @@ function QrPassImage({ pass }) {
     return () => {
       active = false;
     };
-  }, [pass]);
+  }, [pass, size]);
 
   if (!dataUrl) {
     return (
       <div
         style={{
-          width: 170,
-          height: 170,
-          borderRadius: 12,
+          width: size,
+          height: size,
+          borderRadius: 14,
           background: '#f2f2f7',
           display: 'flex',
           alignItems: 'center',
@@ -75,9 +74,9 @@ function QrPassImage({ pass }) {
       src={dataUrl}
       alt={`QR for ${pass.busNumber}`}
       style={{
-        width: 170,
-        height: 170,
-        borderRadius: 12,
+        width: size,
+        height: size,
+        borderRadius: 14,
         border: '1px solid var(--border-light)',
         background: '#fff',
       }}
@@ -86,10 +85,13 @@ function QrPassImage({ pass }) {
 }
 
 export default function DriverQr() {
+  const [activeTab, setActiveTab] = useState('passes'); // 'passes' | 'broadcast'
   const [passes, setPasses] = useState([]);
   const [routes, setRoutes] = useState([]);
   const [driverBroadcasts, setDriverBroadcasts] = useState([]);
   const { activeBuses } = useLiveBuses();
+
+  const [openPassId, setOpenPassId] = useState(null);
 
   const [selectedRouteId, setSelectedRouteId] = useState('');
   const [busNumber, setBusNumber] = useState('');
@@ -141,6 +143,11 @@ export default function DriverQr() {
     };
   }, []);
 
+  const openPass = passes.find((p) => p.id === openPassId) || null;
+  const openPassLive = openPass
+    ? activeBuses.find((b) => b.passId === openPass.id || b.busNumber === openPass.busNumber)
+    : null;
+
   const handleRoutePrefill = (routeId) => {
     setSelectedRouteId(routeId);
     const found = routes.find((r) => r.id === routeId);
@@ -186,7 +193,7 @@ export default function DriverQr() {
       setRouteStops('');
       setFeedback({
         type: 'success',
-        text: `Cloud Bus QR generated for ${cleanBus}! Drivers can scan it from Driver Login to transmit live GPS.`,
+        text: `Cloud Bus QR saved for ${cleanBus}. Click its row to open & print/download the QR code.`,
       });
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
@@ -210,6 +217,53 @@ export default function DriverQr() {
     if (!window.confirm('Delete this Bus QR Pass from cloud?')) return;
     try {
       await deleteDoc(doc(db, 'driver_qr_passes', id));
+      if (openPassId === id) setOpenPassId(null);
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message });
+    }
+  };
+
+  const downloadQrPng = async (pass) => {
+    try {
+      const url = await QRCode.toDataURL(buildQrPayload(pass), {
+        width: 512,
+        margin: 2,
+        color: { dark: '#111827', light: '#ffffff' },
+      });
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${pass.busNumber.replace(/\s+/g, '_')}_BYOD_QR.png`;
+      link.click();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message });
+    }
+  };
+
+  const printQrCard = async (pass) => {
+    try {
+      const url = await QRCode.toDataURL(buildQrPayload(pass), {
+        width: 420,
+        margin: 2,
+      });
+      const win = window.open('', '_blank', 'width=480,height=620');
+      if (!win) return;
+      win.document.write(`
+        <!doctype html>
+        <html>
+          <head><title>${pass.busNumber} Driver QR</title></head>
+          <body style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 32px;">
+            <h2 style="margin: 0 0 6px;">SISTCAP Driver BYOD Pass</h2>
+            <div style="font-size: 26px; font-weight: 800; color: #007aff; margin-bottom: 6px;">${pass.busNumber}</div>
+            <div style="color: #555; margin-bottom: 18px;">${pass.routeTitle || ''} ${pass.vehicleNumber ? '· ' + pass.vehicleNumber : ''}</div>
+            <img src="${url}" style="width: 300px; height: 300px; border: 1px solid #ddd; border-radius: 12px;" />
+            <p style="margin-top: 18px; font-size: 13px; color: #444;">
+              Open SISTCAP App → Driver Toggle → Save Profile → Scan this QR to start live GPS transmission.
+            </p>
+            <script>window.onload = () => window.print();</script>
+          </body>
+        </html>
+      `);
+      win.document.close();
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
     }
@@ -277,214 +331,186 @@ export default function DriverQr() {
     }
   };
 
-  const downloadQrPng = async (pass) => {
-    try {
-      const url = await QRCode.toDataURL(buildQrPayload(pass), {
-        width: 512,
-        margin: 2,
-        color: { dark: '#111827', light: '#ffffff' },
-      });
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${pass.busNumber.replace(/\s+/g, '_')}_BYOD_QR.png`;
-      link.click();
-    } catch (err) {
-      setFeedback({ type: 'error', text: err.message });
-    }
-  };
-
-  const printQrCard = async (pass) => {
-    try {
-      const url = await QRCode.toDataURL(buildQrPayload(pass), {
-        width: 420,
-        margin: 2,
-      });
-      const win = window.open('', '_blank', 'width=480,height=620');
-      if (!win) return;
-      win.document.write(`
-        <!doctype html>
-        <html>
-          <head><title>${pass.busNumber} Driver QR</title></head>
-          <body style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; padding: 32px;">
-            <h2 style="margin: 0 0 6px;">SISTCAP Driver BYOD Pass</h2>
-            <div style="font-size: 26px; font-weight: 800; color: #007aff; margin-bottom: 6px;">${pass.busNumber}</div>
-            <div style="color: #555; margin-bottom: 18px;">${pass.routeTitle || ''} ${pass.vehicleNumber ? '· ' + pass.vehicleNumber : ''}</div>
-            <img src="${url}" style="width: 300px; height: 300px; border: 1px solid #ddd; border-radius: 12px;" />
-            <p style="margin-top: 18px; font-size: 13px; color: #444;">
-              Open SISTCAP App → Driver Toggle → Save Profile → Scan this QR to start live GPS transmission.
-            </p>
-            <script>window.onload = () => window.print();</script>
-          </body>
-        </html>
-      `);
-      win.document.close();
-    } catch (err) {
-      setFeedback({ type: 'error', text: err.message });
-    }
-  };
-
   return (
     <>
       <Header
         title="Driver QR (BYOD)"
-        subtitle="Generate cloud-synced Bus QR codes so drivers turn their phones into live GPS transmitters"
+        subtitle="Compact cloud Bus QR passes & live Base64 broadcasts for BYOD drivers"
       >
         <span className="badge badge-green">{activeBuses.length} Live BYOD</span>
-        <span className="badge badge-blue">{passes.length} Cloud QRs</span>
+        <span className="badge badge-blue">{passes.length} QRs</span>
+        <button
+          type="button"
+          className={`btn btn-sm ${activeTab === 'broadcast' ? 'btn-primary' : ''}`}
+          style={activeTab === 'broadcast' ? undefined : { background: '#eef5ff', color: '#007aff', fontWeight: 700 }}
+          onClick={() => setActiveTab(activeTab === 'broadcast' ? 'passes' : 'broadcast')}
+        >
+          {activeTab === 'broadcast' ? '📲 View QR Passes' : `📢 Broadcast Drivers (${driverBroadcasts.length})`}
+        </button>
       </Header>
 
       <div className="page-container fade-in">
-        {feedback && (
-          <div className={`feedback-banner ${feedback.type}`} style={{ marginBottom: 16 }}>
-            {feedback.text}
-          </div>
-        )}
-
-        <div className="publish-grid">
-          {/* Left: Cloud QR Passes & Live Transmitters */}
-          <div className="card">
-            <div className="feed-toolbar">
-              <div className="card-title" style={{ marginBottom: 0 }}>
-                Cloud-Synced Bus QR Passes
-              </div>
-              <span className="badge badge-blue">{passes.filter((p) => p.isActive).length} Active</span>
+        {/* Clean Top Switcher */}
+        <div className="card" style={{ padding: '12px 18px', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+            <div className="filter-pills">
+              <button
+                type="button"
+                className={`filter-pill ${activeTab === 'passes' ? 'active' : ''}`}
+                onClick={() => setActiveTab('passes')}
+              >
+                📲 Bus QR Passes ({passes.length})
+              </button>
+              <button
+                type="button"
+                className={`filter-pill ${activeTab === 'broadcast' ? 'active' : ''}`}
+                onClick={() => setActiveTab('broadcast')}
+              >
+                📢 Broadcast to Drivers ({driverBroadcasts.length})
+              </button>
             </div>
+            <span style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+              {activeTab === 'passes'
+                ? 'Click any bus row to open its full QR code, PNG download & print options.'
+                : 'Send text + compressed Base64 images directly to drivers who scanned a QR.'}
+            </span>
+          </div>
+        </div>
 
-            {passes.length === 0 ? (
-              <div className="empty-state" style={{ padding: '48px 20px' }}>
-                <div className="empty-icon">📲</div>
-                <div className="empty-title">No Driver QR Passes Created Yet</div>
-                <div className="empty-desc">
-                  Create a Bus QR on the right. Every generated QR is saved to Cloud Firestore so it stays synced across all Admin devices.
+        {activeTab === 'passes' ? (
+          <div className="publish-grid">
+            {/* Left: Compact Click-to-Open Cloud Bus QR Passes */}
+            <div className="card">
+              <div className="feed-toolbar">
+                <div className="card-title" style={{ marginBottom: 0 }}>
+                  Cloud-Synced Bus QR Passes
                 </div>
+                <span className="badge badge-blue">{passes.filter((p) => p.isActive).length} Active</span>
               </div>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
-                {passes.map((pass) => {
-                  const liveMatch = activeBuses.find(
-                    (b) => b.passId === pass.id || b.busNumber === pass.busNumber
-                  );
-                  return (
-                    <div
-                      key={pass.id}
-                      className="feed-card"
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 12,
-                        borderColor: liveMatch ? 'rgba(52, 199, 89, 0.55)' : undefined,
-                      }}
-                    >
-                      <div className="feed-card-top">
-                        <div className="feed-badges" style={{ marginBottom: 0 }}>
-                          <span className="badge badge-blue">🚌 {pass.busNumber}</span>
-                          {liveMatch ? (
-                            <span className="badge badge-green">
-                              <span className="status-dot green" /> LIVE ON ROAD
-                            </span>
-                          ) : (
-                            <span className={`badge ${pass.isActive ? 'badge-orange' : 'badge-red'}`}>
-                              {pass.isActive ? 'Ready to Scan' : 'Revoked'}
-                            </span>
-                          )}
-                        </div>
-                        <span className="feed-time">{formatTimestamp(pass.createdAt)}</span>
-                      </div>
 
-                      <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <QrPassImage pass={pass} />
-                        <div style={{ flex: 1, minWidth: 140 }}>
-                          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>
-                            {pass.routeTitle || 'Campus Bus Route'}
-                          </div>
-                          {pass.vehicleNumber && (
-                            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 3 }}>
-                              Plate: <strong>{pass.vehicleNumber}</strong>
-                            </div>
-                          )}
-                          {pass.timing && (
-                            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 3 }}>
-                              Timing: {pass.timing}
-                            </div>
-                          )}
-                          <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'monospace', marginTop: 6 }}>
-                            {pass.passCode}
-                          </div>
-                        </div>
-                      </div>
+              {feedback && (
+                <div className={`feedback-banner ${feedback.type}`} style={{ marginBottom: 14 }}>
+                  {feedback.text}
+                </div>
+              )}
 
-                      {/* Attached Driver Profile */}
+              {passes.length === 0 ? (
+                <div className="empty-state" style={{ padding: '44px 20px' }}>
+                  <div className="empty-icon">📲</div>
+                  <div className="empty-title">No Driver QR Passes Created Yet</div>
+                  <div className="empty-desc">
+                    Generate a Bus QR on the right. Every pass is saved to Cloud Firestore and stays collapsed here until clicked.
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {passes.map((pass) => {
+                    const liveMatch = activeBuses.find(
+                      (b) => b.passId === pass.id || b.busNumber === pass.busNumber
+                    );
+                    const driverSummary = liveMatch?.driverName
+                      ? `${liveMatch.driverName} · ${liveMatch.driverPhone}`
+                      : pass.assignedDriverName
+                        ? `${pass.assignedDriverName} · ${pass.assignedDriverPhone}`
+                        : 'Not scanned yet';
+
+                    return (
                       <div
+                        key={pass.id}
+                        onClick={() => setOpenPassId(pass.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setOpenPassId(pass.id);
+                          }
+                        }}
                         style={{
-                          padding: '10px 12px',
-                          borderRadius: 10,
-                          background: liveMatch ? 'rgba(52, 199, 89, 0.08)' : '#f5f5f7',
-                          fontSize: 12.5,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 14,
+                          padding: '12px 14px',
+                          borderRadius: 14,
+                          border: liveMatch
+                            ? '1.5px solid rgba(52, 199, 89, 0.55)'
+                            : '1px solid var(--border-light)',
+                          background: liveMatch ? 'rgba(52, 199, 89, 0.04)' : '#ffffff',
+                          cursor: 'pointer',
+                          transition: 'box-shadow 0.15s ease, transform 0.15s ease',
                         }}
                       >
-                        <div style={{ fontWeight: 700, marginBottom: 2, color: 'var(--text-secondary)', fontSize: 11 }}>
-                          {liveMatch ? 'LIVE DRIVER TRANSMITTING' : 'LAST ATTACHED DRIVER'}
+                        <div
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 12,
+                            background: '#f2f2f7',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 20,
+                            flexShrink: 0,
+                          }}
+                        >
+                          📲
                         </div>
-                        {(liveMatch?.driverName || pass.assignedDriverName) ? (
-                          <div>
-                            <strong>{liveMatch?.driverName || pass.assignedDriverName}</strong> · 📞{' '}
-                            {liveMatch?.driverPhone || pass.assignedDriverPhone} · Age{' '}
-                            {liveMatch?.driverAge || pass.assignedDriverAge}
-                            {liveMatch && (
-                              <div style={{ marginTop: 4, color: '#248a3d', fontWeight: 600 }}>
-                                Speed: {Number(liveMatch.speed || 0).toFixed(1)} km/h ·{' '}
-                                {Number(liveMatch.lat).toFixed(5)}, {Number(liveMatch.lng).toFixed(5)}
-                              </div>
+
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span className="badge badge-blue">🚌 {pass.busNumber}</span>
+                            {liveMatch ? (
+                              <span className="badge badge-green">
+                                <span className="status-dot green" /> LIVE · {Number(liveMatch.speed || 0).toFixed(0)} km/h
+                              </span>
+                            ) : (
+                              <span className={`badge ${pass.isActive ? 'badge-orange' : 'badge-red'}`}>
+                                {pass.isActive ? 'Ready' : 'Revoked'}
+                              </span>
+                            )}
+                            {pass.routeTitle && (
+                              <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                                {pass.routeTitle}
+                              </span>
                             )}
                           </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-secondary)' }}>
-                            Waiting for driver to save profile &amp; scan this QR
-                          </span>
-                        )}
-                      </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                            <span>Driver: <strong>{driverSummary}</strong></span>
+                            {pass.vehicleNumber && <span>Plate: {pass.vehicleNumber}</span>}
+                            {pass.timing && <span>{pass.timing}</span>}
+                          </div>
+                        </div>
 
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto' }}>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => downloadQrPng(pass)}
-                        >
-                          Download PNG
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          style={{ background: '#f2f2f7' }}
-                          onClick={() => printQrCard(pass)}
-                        >
-                          Print
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          style={{ background: '#f2f2f7' }}
-                          onClick={() => togglePassActive(pass)}
-                        >
-                          {pass.isActive ? 'Revoke' : 'Activate'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          onClick={() => handleDeletePass(pass.id)}
-                        >
-                          Delete
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenPassId(pass.id);
+                            }}
+                          >
+                            Open QR
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeletePass(pass.id);
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
-          {/* Right: QR Generator + Driver Broadcast */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {/* Right: Generate Cloud Bus QR */}
             <div className="card composer-card">
               <div className="card-title" style={{ marginBottom: 14 }}>Generate Cloud Bus QR</div>
               <form onSubmit={handleGenerateQr} className="form-stack">
@@ -562,17 +588,101 @@ export default function DriverQr() {
                   />
                 </div>
 
-                <button type="submit" disabled={isSaving} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
                   {isSaving ? 'Saving to Cloud...' : '📲 Generate & Save QR Pass'}
                 </button>
               </form>
             </div>
-
-            {/* Broadcast to Drivers Who Scanned QR */}
+          </div>
+        ) : (
+          /* Broadcast Tab: Side-by-Side Sent Log (Left) + Composer (Right) */
+          <div className="publish-grid">
             <div className="card">
+              <div className="feed-toolbar">
+                <div className="card-title" style={{ marginBottom: 0 }}>Sent Driver Broadcasts</div>
+                <span className="badge badge-blue">{driverBroadcasts.length} Sent</span>
+              </div>
+
+              {driverBroadcasts.length === 0 ? (
+                <div className="empty-state" style={{ padding: '44px 20px' }}>
+                  <div className="empty-icon">📢</div>
+                  <div className="empty-title">No Driver Broadcasts Yet</div>
+                  <div className="empty-desc">
+                    Use the composer on the right to send text instructions and compressed Base64 images directly to BYOD drivers.
+                  </div>
+                </div>
+              ) : (
+                <div className="feed-list">
+                  {driverBroadcasts.map((item) => {
+                    const imgSrc = item.imageBase64
+                      ? `data:image/jpeg;base64,${item.imageBase64}`
+                      : item.imageUrl || '';
+                    return (
+                      <div key={item.id} className="feed-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div className="feed-card-top">
+                          <div className="feed-badges" style={{ marginBottom: 0 }}>
+                            <span
+                              className={`badge ${
+                                item.priority === 'Urgent'
+                                  ? 'badge-red'
+                                  : item.priority === 'Important'
+                                    ? 'badge-orange'
+                                    : 'badge-blue'
+                              }`}
+                            >
+                              {item.priority}
+                            </span>
+                            <span className="badge badge-blue">
+                              {item.targetBusNumber ? `🚌 ${item.targetBusNumber}` : 'All Drivers'}
+                            </span>
+                          </div>
+                          <span className="feed-time">{formatTimestamp(item.createdAt)}</span>
+                        </div>
+
+                        <div className="feed-title">{item.title}</div>
+                        <div className="feed-body">{item.message}</div>
+
+                        {imgSrc && (
+                          <img
+                            src={imgSrc}
+                            alt={item.title}
+                            onClick={() => setPreviewSrc(imgSrc)}
+                            style={{
+                              width: '100%',
+                              maxHeight: 190,
+                              objectFit: 'cover',
+                              borderRadius: 10,
+                              cursor: 'pointer',
+                              border: '1px solid var(--border-light)',
+                            }}
+                          />
+                        )}
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleDeleteBroadcast(item.id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="card composer-card">
               <div className="card-title" style={{ marginBottom: 6 }}>Broadcast to BYOD Drivers</div>
               <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 14 }}>
-                Send instructions, route maps, or alerts (text + Base64 image) directly to all drivers who scanned a QR.
+                Send instructions, route maps, or alerts (text + Base64 image) to all drivers who scanned a QR.
               </p>
 
               <form onSubmit={handleSendDriverBroadcast} className="form-stack">
@@ -664,86 +774,113 @@ export default function DriverQr() {
               </form>
             </div>
           </div>
-        </div>
+        )}
+      </div>
 
-        {/* Sent Driver Broadcasts Log */}
-        <div className="card" style={{ marginTop: 22 }}>
-          <div className="feed-toolbar">
-            <div className="card-title" style={{ marginBottom: 0 }}>Sent Driver Broadcasts</div>
-            <span className="badge badge-blue">{driverBroadcasts.length} Sent</span>
-          </div>
+      {/* Click-to-Open QR Code Modal */}
+      {openPass && (
+        <div
+          onClick={() => setOpenPassId(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.55)',
+            backdropFilter: 'blur(4px)',
+            zIndex: 9998,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <div
+            className="card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 440,
+              padding: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 14,
+              position: 'relative',
+            }}
+          >
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="badge badge-blue">🚌 {openPass.busNumber}</span>
+                {openPassLive ? (
+                  <span className="badge badge-green">LIVE ON ROAD</span>
+                ) : (
+                  <span className={`badge ${openPass.isActive ? 'badge-orange' : 'badge-red'}`}>
+                    {openPass.isActive ? 'Ready to Scan' : 'Revoked'}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ background: '#f2f2f7' }}
+                onClick={() => setOpenPassId(null)}
+              >
+                ✕ Close
+              </button>
+            </div>
 
-          {driverBroadcasts.length === 0 ? (
-            <div className="empty-state" style={{ padding: '36px 20px' }}>
-              <div className="empty-icon">📢</div>
-              <div className="empty-title">No Driver Broadcasts Yet</div>
-              <div className="empty-desc">
-                Messages and Base64 images broadcast to drivers appear here and sync live to the Driver Updates feed.
+            <QrCodePreview pass={openPass} size={230} />
+
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 16, fontWeight: 800 }}>{openPass.routeTitle || 'Campus Bus Route'}</div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+                {[openPass.vehicleNumber, openPass.timing].filter(Boolean).join(' · ')}
+              </div>
+              <div style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-secondary)', marginTop: 4 }}>
+                {openPass.passCode}
               </div>
             </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
-              {driverBroadcasts.map((item) => {
-                const imgSrc = item.imageBase64
-                  ? `data:image/jpeg;base64,${item.imageBase64}`
-                  : item.imageUrl || '';
-                return (
-                  <div key={item.id} className="feed-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div className="feed-card-top">
-                      <div className="feed-badges" style={{ marginBottom: 0 }}>
-                        <span
-                          className={`badge ${
-                            item.priority === 'Urgent'
-                              ? 'badge-red'
-                              : item.priority === 'Important'
-                                ? 'badge-orange'
-                                : 'badge-blue'
-                          }`}
-                        >
-                          {item.priority}
-                        </span>
-                        <span className="badge badge-blue">
-                          {item.targetBusNumber ? `🚌 ${item.targetBusNumber}` : 'All Drivers'}
-                        </span>
-                      </div>
-                      <span className="feed-time">{formatTimestamp(item.createdAt)}</span>
-                    </div>
 
-                    <div className="feed-title">{item.title}</div>
-                    <div className="feed-body">{item.message}</div>
-
-                    {imgSrc && (
-                      <img
-                        src={imgSrc}
-                        alt={item.title}
-                        onClick={() => setPreviewSrc(imgSrc)}
-                        style={{
-                          width: '100%',
-                          height: 150,
-                          objectFit: 'cover',
-                          borderRadius: 10,
-                          cursor: 'pointer',
-                          border: '1px solid var(--border-light)',
-                        }}
-                      />
-                    )}
-
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }}>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => handleDeleteBroadcast(item.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+            <div
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: openPassLive ? 'rgba(52, 199, 89, 0.08)' : '#f5f5f7',
+                fontSize: 12.5,
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: 11, color: 'var(--text-secondary)', marginBottom: 2 }}>
+                {openPassLive ? 'LIVE DRIVER TRANSMITTING' : 'LAST ATTACHED DRIVER'}
+              </div>
+              {(openPassLive?.driverName || openPass.assignedDriverName) ? (
+                <div>
+                  <strong>{openPassLive?.driverName || openPass.assignedDriverName}</strong> · 📞{' '}
+                  {openPassLive?.driverPhone || openPass.assignedDriverPhone} · Age{' '}
+                  {openPassLive?.driverAge || openPass.assignedDriverAge}
+                </div>
+              ) : (
+                <span style={{ color: 'var(--text-secondary)' }}>Waiting for driver to scan</span>
+              )}
             </div>
-          )}
+
+            <div style={{ display: 'flex', gap: 8, width: '100%', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => downloadQrPng(openPass)}>
+                Download PNG
+              </button>
+              <button type="button" className="btn btn-sm" style={{ background: '#f2f2f7' }} onClick={() => printQrCard(openPass)}>
+                Print
+              </button>
+              <button type="button" className="btn btn-sm" style={{ background: '#f2f2f7' }} onClick={() => togglePassActive(openPass)}>
+                {openPass.isActive ? 'Revoke' : 'Activate'}
+              </button>
+              <button type="button" className="btn btn-sm btn-danger" onClick={() => handleDeletePass(openPass.id)}>
+                Delete
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {previewSrc && (
         <div
