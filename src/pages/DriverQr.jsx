@@ -14,7 +14,8 @@ import {
 import { db } from '../firebase';
 import { useLiveBuses } from '../services/live-buses';
 import Header from '../components/Header';
-import { formatTimestamp } from '../utils/mediaHelpers';
+import FileUploadField from '../components/FileUploadField';
+import { compressImageFile, formatTimestamp } from '../utils/mediaHelpers';
 
 function buildQrPayload(pass) {
   return JSON.stringify({
@@ -87,6 +88,7 @@ function QrPassImage({ pass }) {
 export default function DriverQr() {
   const [passes, setPasses] = useState([]);
   const [routes, setRoutes] = useState([]);
+  const [driverBroadcasts, setDriverBroadcasts] = useState([]);
   const { activeBuses } = useLiveBuses();
 
   const [selectedRouteId, setSelectedRouteId] = useState('');
@@ -97,6 +99,18 @@ export default function DriverQr() {
   const [routeStops, setRouteStops] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
+
+  // Driver Broadcast Composer (Base64 Image + Text)
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastMessage, setBroadcastMessage] = useState('');
+  const [broadcastPriority, setBroadcastPriority] = useState('Important');
+  const [broadcastTargetBus, setBroadcastTargetBus] = useState('');
+  const [imageMode, setImageMode] = useState('upload');
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageData, setImageData] = useState(null);
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [broadcastFeedback, setBroadcastFeedback] = useState(null);
+  const [previewSrc, setPreviewSrc] = useState(null);
 
   useEffect(() => {
     const qPasses = query(collection(db, 'driver_qr_passes'), orderBy('createdAt', 'desc'));
@@ -113,9 +127,17 @@ export default function DriverQr() {
       console.error
     );
 
+    const qBroadcasts = query(collection(db, 'driver_notifications'), orderBy('createdAt', 'desc'));
+    const unsubBroadcasts = onSnapshot(
+      qBroadcasts,
+      (snap) => setDriverBroadcasts(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      console.error
+    );
+
     return () => {
       unsubPasses();
       unsubRoutes();
+      unsubBroadcasts();
     };
   }, []);
 
@@ -190,6 +212,68 @@ export default function DriverQr() {
       await deleteDoc(doc(db, 'driver_qr_passes', id));
     } catch (err) {
       setFeedback({ type: 'error', text: err.message });
+    }
+  };
+
+  const handleImageSelect = async (file) => {
+    setBroadcastFeedback(null);
+    try {
+      const compressed = await compressImageFile(file);
+      setImageData({ ...compressed, name: file.name });
+    } catch (err) {
+      setImageData(null);
+      setBroadcastFeedback({ type: 'error', text: err.message });
+    }
+  };
+
+  const handleSendDriverBroadcast = async (e) => {
+    e.preventDefault();
+    setBroadcastFeedback(null);
+    const cleanTitle = broadcastTitle.trim();
+    const cleanMessage = broadcastMessage.trim();
+    if (!cleanTitle || !cleanMessage) {
+      setBroadcastFeedback({ type: 'error', text: 'Please enter both a broadcast title and message.' });
+      return;
+    }
+
+    const finalImageUrl = imageMode === 'url' ? imageUrl.trim() : '';
+    const finalImageBase64 = imageMode === 'upload' && imageData?.base64 ? imageData.base64 : '';
+
+    setIsBroadcasting(true);
+    try {
+      await addDoc(collection(db, 'driver_notifications'), {
+        title: cleanTitle,
+        message: cleanMessage,
+        priority: broadcastPriority,
+        targetBusNumber: broadcastTargetBus.trim(),
+        imageBase64: finalImageBase64,
+        imageUrl: finalImageUrl,
+        createdAt: serverTimestamp(),
+        createdBy: 'admin',
+      });
+
+      setBroadcastTitle('');
+      setBroadcastMessage('');
+      setBroadcastTargetBus('');
+      setImageUrl('');
+      setImageData(null);
+      setBroadcastFeedback({
+        type: 'success',
+        text: 'Broadcast sent live to BYOD drivers (with Base64 image & text)!',
+      });
+    } catch (err) {
+      setBroadcastFeedback({ type: 'error', text: err.message });
+    } finally {
+      setIsBroadcasting(false);
+    }
+  };
+
+  const handleDeleteBroadcast = async (id) => {
+    if (!window.confirm('Delete this driver broadcast?')) return;
+    try {
+      await deleteDoc(doc(db, 'driver_notifications', id));
+    } catch (err) {
+      setBroadcastFeedback({ type: 'error', text: err.message });
     }
   };
 
@@ -399,91 +483,289 @@ export default function DriverQr() {
             )}
           </div>
 
-          {/* Right: QR Generator Form */}
-          <div className="card composer-card">
-            <div className="card-title" style={{ marginBottom: 14 }}>Generate Cloud Bus QR</div>
-            <form onSubmit={handleGenerateQr} className="form-stack">
-              {routes.length > 0 && (
+          {/* Right: QR Generator + Driver Broadcast */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div className="card composer-card">
+              <div className="card-title" style={{ marginBottom: 14 }}>Generate Cloud Bus QR</div>
+              <form onSubmit={handleGenerateQr} className="form-stack">
+                {routes.length > 0 && (
+                  <div className="form-field">
+                    <label className="form-label">Prefill from Existing Route (Optional)</label>
+                    <select
+                      className="form-select"
+                      value={selectedRouteId}
+                      onChange={(e) => handleRoutePrefill(e.target.value)}
+                    >
+                      <option value="">-- Enter manually or choose route --</option>
+                      {routes.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.busNumber} · {r.routeTitle}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div className="form-field">
-                  <label className="form-label">Prefill from Existing Route (Optional)</label>
+                  <label className="form-label">Bus Number *</label>
+                  <input
+                    type="text"
+                    required
+                    className="form-input"
+                    value={busNumber}
+                    onChange={(e) => setBusNumber(e.target.value)}
+                    placeholder="e.g. BUS 42"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label className="form-label">Route Title</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={routeTitle}
+                    onChange={(e) => setRouteTitle(e.target.value)}
+                    placeholder="e.g. Sholinganallur - Campus"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label className="form-label">Vehicle Plate Number</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={vehicleNumber}
+                    onChange={(e) => setVehicleNumber(e.target.value)}
+                    placeholder="e.g. TN 09 AB 1234"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label className="form-label">Timing</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={timing}
+                    onChange={(e) => setTiming(e.target.value)}
+                    placeholder="e.g. 7:15 AM - 4:30 PM"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label className="form-label">Stops Summary (Optional)</label>
+                  <textarea
+                    className="form-textarea"
+                    rows={2}
+                    value={routeStops}
+                    onChange={(e) => setRouteStops(e.target.value)}
+                    placeholder="Encoded/linked stops for driver reference..."
+                  />
+                </div>
+
+                <button type="submit" disabled={isSaving} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                  {isSaving ? 'Saving to Cloud...' : '📲 Generate & Save QR Pass'}
+                </button>
+              </form>
+            </div>
+
+            {/* Broadcast to Drivers Who Scanned QR */}
+            <div className="card">
+              <div className="card-title" style={{ marginBottom: 6 }}>Broadcast to BYOD Drivers</div>
+              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 14 }}>
+                Send instructions, route maps, or alerts (text + Base64 image) directly to all drivers who scanned a QR.
+              </p>
+
+              <form onSubmit={handleSendDriverBroadcast} className="form-stack">
+                <div className="form-field">
+                  <label className="form-label">Target Drivers</label>
                   <select
                     className="form-select"
-                    value={selectedRouteId}
-                    onChange={(e) => handleRoutePrefill(e.target.value)}
+                    value={broadcastTargetBus}
+                    onChange={(e) => setBroadcastTargetBus(e.target.value)}
                   >
-                    <option value="">-- Enter manually or choose route --</option>
-                    {routes.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.busNumber} · {r.routeTitle}
-                      </option>
-                    ))}
+                    <option value="">All Drivers (Scanned QR)</option>
+                    {passes
+                      .filter((p, idx, arr) => arr.findIndex((x) => x.busNumber === p.busNumber) === idx)
+                      .map((p) => (
+                        <option key={p.id} value={p.busNumber}>
+                          {p.busNumber}
+                          {p.assignedDriverName ? ` · ${p.assignedDriverName}` : ''}
+                        </option>
+                      ))}
                   </select>
                 </div>
-              )}
 
-              <div className="form-field">
-                <label className="form-label">Bus Number *</label>
-                <input
-                  type="text"
-                  required
-                  className="form-input"
-                  value={busNumber}
-                  onChange={(e) => setBusNumber(e.target.value)}
-                  placeholder="e.g. BUS 42"
+                <div className="form-field">
+                  <label className="form-label">Broadcast Title *</label>
+                  <input
+                    type="text"
+                    required
+                    className="form-input"
+                    value={broadcastTitle}
+                    onChange={(e) => setBroadcastTitle(e.target.value)}
+                    placeholder="e.g. Gate 2 Diversion Today"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label className="form-label">Priority</label>
+                  <select
+                    className="form-select"
+                    value={broadcastPriority}
+                    onChange={(e) => setBroadcastPriority(e.target.value)}
+                  >
+                    <option value="Normal">Normal</option>
+                    <option value="Important">Important</option>
+                    <option value="Urgent">Urgent</option>
+                  </select>
+                </div>
+
+                <div className="form-field">
+                  <label className="form-label">Message *</label>
+                  <textarea
+                    required
+                    className="form-textarea"
+                    rows={3}
+                    value={broadcastMessage}
+                    onChange={(e) => setBroadcastMessage(e.target.value)}
+                    placeholder="Write instructions for drivers..."
+                  />
+                </div>
+
+                <FileUploadField
+                  label="Attach Image (Base64)"
+                  hint="Compressed automatically to JPEG Base64 in Firestore"
+                  accept="image/*"
+                  mode={imageMode}
+                  onModeChange={setImageMode}
+                  urlValue={imageUrl}
+                  onUrlChange={setImageUrl}
+                  urlPlaceholder="https://example.com/map.jpg"
+                  fileInfo={imageData ? { name: imageData.name, size: 0 } : null}
+                  previewUrl={imageData?.previewUrl}
+                  onFileSelect={handleImageSelect}
+                  onClearFile={() => setImageData(null)}
+                  icon="🖼️"
+                  dropTitle="Click or drop image for drivers"
                 />
-              </div>
 
-              <div className="form-field">
-                <label className="form-label">Route Title</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={routeTitle}
-                  onChange={(e) => setRouteTitle(e.target.value)}
-                  placeholder="e.g. Sholinganallur - Campus"
-                />
-              </div>
+                {broadcastFeedback && (
+                  <div className={`feedback-banner ${broadcastFeedback.type}`}>{broadcastFeedback.text}</div>
+                )}
 
-              <div className="form-field">
-                <label className="form-label">Vehicle Plate Number</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={vehicleNumber}
-                  onChange={(e) => setVehicleNumber(e.target.value)}
-                  placeholder="e.g. TN 09 AB 1234"
-                />
-              </div>
-
-              <div className="form-field">
-                <label className="form-label">Timing</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={timing}
-                  onChange={(e) => setTiming(e.target.value)}
-                  placeholder="e.g. 7:15 AM - 4:30 PM"
-                />
-              </div>
-
-              <div className="form-field">
-                <label className="form-label">Stops Summary (Optional)</label>
-                <textarea
-                  className="form-textarea"
-                  rows={2}
-                  value={routeStops}
-                  onChange={(e) => setRouteStops(e.target.value)}
-                  placeholder="Encoded/linked stops for driver reference..."
-                />
-              </div>
-
-              <button type="submit" disabled={isSaving} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                {isSaving ? 'Saving to Cloud...' : '📲 Generate & Save QR Pass'}
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  disabled={isBroadcasting}
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  {isBroadcasting ? 'Broadcasting...' : '📢 Broadcast to All Drivers'}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
+
+        {/* Sent Driver Broadcasts Log */}
+        <div className="card" style={{ marginTop: 22 }}>
+          <div className="feed-toolbar">
+            <div className="card-title" style={{ marginBottom: 0 }}>Sent Driver Broadcasts</div>
+            <span className="badge badge-blue">{driverBroadcasts.length} Sent</span>
+          </div>
+
+          {driverBroadcasts.length === 0 ? (
+            <div className="empty-state" style={{ padding: '36px 20px' }}>
+              <div className="empty-icon">📢</div>
+              <div className="empty-title">No Driver Broadcasts Yet</div>
+              <div className="empty-desc">
+                Messages and Base64 images broadcast to drivers appear here and sync live to the Driver Updates feed.
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+              {driverBroadcasts.map((item) => {
+                const imgSrc = item.imageBase64
+                  ? `data:image/jpeg;base64,${item.imageBase64}`
+                  : item.imageUrl || '';
+                return (
+                  <div key={item.id} className="feed-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div className="feed-card-top">
+                      <div className="feed-badges" style={{ marginBottom: 0 }}>
+                        <span
+                          className={`badge ${
+                            item.priority === 'Urgent'
+                              ? 'badge-red'
+                              : item.priority === 'Important'
+                                ? 'badge-orange'
+                                : 'badge-blue'
+                          }`}
+                        >
+                          {item.priority}
+                        </span>
+                        <span className="badge badge-blue">
+                          {item.targetBusNumber ? `🚌 ${item.targetBusNumber}` : 'All Drivers'}
+                        </span>
+                      </div>
+                      <span className="feed-time">{formatTimestamp(item.createdAt)}</span>
+                    </div>
+
+                    <div className="feed-title">{item.title}</div>
+                    <div className="feed-body">{item.message}</div>
+
+                    {imgSrc && (
+                      <img
+                        src={imgSrc}
+                        alt={item.title}
+                        onClick={() => setPreviewSrc(imgSrc)}
+                        style={{
+                          width: '100%',
+                          height: 150,
+                          objectFit: 'cover',
+                          borderRadius: 10,
+                          cursor: 'pointer',
+                          border: '1px solid var(--border-light)',
+                        }}
+                      />
+                    )}
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'auto' }}>
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() => handleDeleteBroadcast(item.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
+
+      {previewSrc && (
+        <div
+          onClick={() => setPreviewSrc(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.8)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 24,
+          }}
+        >
+          <img
+            src={previewSrc}
+            alt="Full preview"
+            style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 14 }}
+          />
+        </div>
+      )}
     </>
   );
 }
